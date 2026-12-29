@@ -1,0 +1,8 @@
+.env
+*.log
+mcp_keys.conf
+.htpasswd
+venv/
+__pycache__/
+*.pyc
+.DS_Store
