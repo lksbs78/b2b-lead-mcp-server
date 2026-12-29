@@ -9,7 +9,7 @@ Production-ready Model Context Protocol (MCP) server for B2B lead generation, ma
 - Billing & Access (`billing.py`): Token-based monetization and usage tracking.
 
 ## Endpoint
-- URL: https://185.21.12.237.sslip.io/mcp
+- URL: https://b2b-lead-mcp.win/mcp
 - Header: Authorization: Bearer <YOUR_API_KEY>
 
 ## Security
