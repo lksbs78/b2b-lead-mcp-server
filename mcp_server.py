@@ -75,7 +75,7 @@ def search_1688_prices(
         return {
             "ok": False,
             "error": (
-                f"Не удалось выполнить поиск на 1688: {e}. "
+                f"1688 search failed: {e}. "
                 "Check that BULK_API_TOKEN or RAPIDAPI_KEY is set in .env."
             ),
             "billing": {
