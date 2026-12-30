@@ -12,7 +12,7 @@ DB_PATH = "billing.db"
 
 # --- TRON SETTINGS (USDT TRC-20) ---
 PLATFORM_WALLET_TRC20 = os.getenv(
-    "USDT_TRC20_WALLET", "TDEC5v4p1oRVuMQyQTKAgik9SBHt8ktczJ"
+    "USDT_TRC20_WALLET", ""
 ).strip()
 USDT_TRC20_CONTRACT = "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t"
 
