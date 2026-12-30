@@ -21,11 +21,11 @@ load_dotenv()
 mcp = FastMCP(
     name="B2B Trade & Lead Intelligence",
     instructions=(
-        "Сервер для B2B-разведки: поиск оптовых цен и проверка фабрик на 1688.com, "
-        "поиск локальных бизнес-лидов и расчёт таможенной стоимости. "
-        "Тарифы (USD за вызов): calculate_customs — бесплатно ($0.00), "
+        "B2B intelligence server: search wholesale prices and verify factories on 1688.com, "
+        "find local business leads, and calculate landed customs cost. "
+        "Pricing (USD per call): calculate_customs — free ($0.00), "
         "find_local_leads — $0.02, search_1688_prices — $0.03, verify_1688_items — $0.05. "
-        "Для платных инструментов требуется параметр api_key."
+        "Paid tools require the api_key parameter."
     ),
 )
 
@@ -39,18 +39,18 @@ def search_1688_prices(
     max_results: int = 10,
 ) -> Dict[str, Any]:
     """
-    Ищет оптовые товары на китайской площадке 1688.com по ключевому запросу.
-    Стоимость: $0.03 за вызов. Требуется api_key.
+    Searches wholesale products on 1688.com by keyword.
+    Cost: $0.03 per call. Requires api_key.
 
     Args:
-        query: Поисковый запрос (например, 'беспроводные наушники').
-        api_key: Ваш API-ключ для оплаты вызова.
-        max_results: Максимальное количество результатов (от 1 до 20, по умолчанию 10).
+        query: Search query (e.g., 'wireless earbuds').
+        api_key: Your API key for billing.
+        max_results: Maximum number of results (1 to 20, default 10).
     """
     if not query or not query.strip():
         return {
             "ok": False,
-            "error": "Пустой запрос. Передайте непустой параметр 'query' с названием товара.",
+            "error": "Empty query. Provide 'query' with a product name.",
         }
 
     billing = charge_for_tool(api_key, "search_1688_prices")
@@ -76,7 +76,7 @@ def search_1688_prices(
             "ok": False,
             "error": (
                 f"Не удалось выполнить поиск на 1688: {e}. "
-                "Проверьте, что в .env задан корректный BULK_API_TOKEN или RAPIDAPI_KEY."
+                "Check that BULK_API_TOKEN or RAPIDAPI_KEY is set in .env."
             ),
             "billing": {
                 "charged_usd": billing["charged_usd"],
@@ -92,19 +92,19 @@ def verify_1688_items(
     translate_ru: bool = True,
 ) -> Dict[str, Any]:
     """
-    Проверяет актуальность, реальную цену, промо-цену, продажи и статус фабрики
-    для одной или нескольких карточек товара на 1688.com.
-    Стоимость: $0.05 за вызов. Требуется api_key.
+    Verifies availability, real price, promo price, sales, and factory status
+    for one or more product listings on 1688.com.
+    Cost: $0.05 per call. Requires api_key.
 
     Args:
-        item_ids: Один или несколько itemId или URL-ссылок 1688 через запятую.
-        api_key: Ваш API-ключ для оплаты вызова.
-        translate_ru: Переводить ли названия товаров и город отправки на русский язык.
+        item_ids: One or more comma-separated 1688 itemId values or listing URLs.
+        api_key: Your API key for billing.
+        translate_ru: Whether to translate product titles and shipping city into Russian.
     """
     if not item_ids or not item_ids.strip():
         return {
             "ok": False,
-            "error": "Не переданы item_ids. Укажите ID товара или полную ссылку offer/....html через запятую.",
+            "error": "No item_ids provided. Specify comma-separated product IDs or offer/....html URLs.",
         }
 
     billing = charge_for_tool(api_key, "verify_1688_items")
@@ -118,8 +118,8 @@ def verify_1688_items(
     }
     if not result.get("ok"):
         result["error"] = (
-            f"Ошибка проверки карточек 1688: {result.get('error')}. "
-            "Убедитесь, что переданы корректные ID/ссылки и активен ключ RapidAPI в .env."
+            f"1688 item verification error: {result.get('error')}. "
+            "Verify that valid IDs/URLs are provided and the RapidAPI key in .env is active."
         )
     return result
 
@@ -131,18 +131,18 @@ def find_local_leads(
     api_key: str,
 ) -> Dict[str, Any]:
     """
-    Ищет локальные компании (B2B-лиды) в указанном городе/регионе.
-    Стоимость: $0.02 за вызов. Требуется api_key.
+    Finds local companies (B2B leads) in the specified city or region.
+    Cost: $0.02 per call. Requires api_key.
 
     Args:
-        query: Ниша или тип бизнеса (например, 'автосервис', 'стоматология').
-        location: Город или регион поиска (например, 'Бишкек', 'Алматы').
-        api_key: Ваш API-ключ для оплаты вызова.
+        query: Business niche or type (e.g., 'auto repair', 'dental clinic').
+        location: City or region to search (e.g., 'Austin', 'London').
+        api_key: Your API key for billing.
     """
     if not query.strip() or not location.strip():
         return {
             "ok": False,
-            "error": "Оба параметра 'query' (ниша) и 'location' (город) обязательны.",
+            "error": "Both 'query' (niche) and 'location' (city) parameters are required.",
         }
 
     billing = charge_for_tool(api_key, "find_local_leads")
@@ -165,7 +165,7 @@ def find_local_leads(
     except Exception as e:
         return {
             "ok": False,
-            "error": f"Ошибка при поиске локальных лидов: {e}. Попробуйте упростить запрос или повторить позже.",
+            "error": f"Error searching local leads: {e}. Try simplifying your query or retrying.",
             "billing": {
                 "charged_usd": billing["charged_usd"],
                 "balance_remaining_usd": billing["balance_remaining_usd"],
@@ -182,20 +182,20 @@ def calculate_customs(
     vat_rate: float = 0.20,
 ) -> Dict[str, Any]:
     """
-    Бесплатно рассчитывает итоговую стоимость импортного товара с учётом фрахта, пошлины и НДС.
-    Стоимость: $0.00 (api_key не требуется).
+    Calculates the landed cost of an imported product including freight, duty, and VAT (free).
+    Cost: $0.00 (no api_key required).
 
     Args:
-        base_price_usd: Базовая стоимость товара в USD.
-        freight_usd: Стоимость доставки (фрахта) в USD.
-        hs_code: Код ТН ВЭД товара (HS Code).
-        duty_rate: Ставка пошлины в долях (по умолчанию 0.10 = 10%).
-        vat_rate: Ставка НДС в долях (по умолчанию 0.20 = 20%).
+        base_price_usd: Base product price in USD.
+        freight_usd: Shipping (freight) cost in USD.
+        hs_code: Product HS Code.
+        duty_rate: Duty rate as a decimal (default 0.10 = 10%).
+        vat_rate: VAT rate as a decimal (default 0.20 = 20%).
     """
     if base_price_usd < 0 or freight_usd < 0:
         return {
             "ok": False,
-            "error": "Стоимость товара и доставки не может быть отрицательной.",
+            "error": "Product price and freight cost cannot be negative.",
         }
 
     cif_usd = base_price_usd + freight_usd
@@ -219,7 +219,7 @@ def calculate_customs(
 
 @mcp.tool
 def get_pricing() -> Dict[str, Any]:
-    """Возвращает актуальный прайс-лист всех инструментов сервера в USD."""
+    """Returns the current price list for all server tools in USD."""
     return {
         "ok": True,
         "currency": "USD",
@@ -230,7 +230,7 @@ def get_pricing() -> Dict[str, Any]:
 
 @mcp.tool
 def get_payment_info() -> Dict[str, Any]:
-    """Возвращает реквизиты для самостоятельного пополнения баланса (USDT TRC-20 и USDC Base)."""
+    """Returns wallet details for self-service balance top-up (USDT TRC-20 and USDC Base)."""
     return {
         "ok": True,
         "methods": [
@@ -248,9 +248,9 @@ def get_payment_info() -> Dict[str, Any]:
             },
         ],
         "instructions": (
-            "Переведите любую сумму на один из указанных адресов и вызовите соответствующий "
-            "инструмент проверки, передав tx_hash. Если api_key не передан, сервер создаст "
-            "и вернёт новый ключ автоматически."
+            "Send any amount to one of the listed addresses and call the corresponding "
+            "verification tool with your tx_hash. If api_key is omitted, the server will "
+            "automatically create and return a new key."
         ),
     }
 
@@ -258,12 +258,12 @@ def get_payment_info() -> Dict[str, Any]:
 @mcp.tool
 def topup_with_trc20(tx_hash: str, api_key: str = "") -> Dict[str, Any]:
     """
-    Проверяет перевод USDT (TRC-20) в блокчейне Tron и пополняет баланс.
-    Если api_key не указан — создаёт новый API-ключ и зачисляет сумму на него.
+    Verifies a USDT (TRC-20) transfer on the Tron blockchain and tops up the balance.
+    If api_key is omitted, creates a new API key and credits the amount to it.
 
     Args:
-        tx_hash: Полный хэш транзакции в сети Tron.
-        api_key: Действующий API-ключ (необязательно для первого пополнения).
+        tx_hash: Full transaction hash on the Tron network.
+        api_key: Existing API key (optional for first-time top-up).
     """
     return verify_and_topup_trc20(tx_hash=tx_hash, api_key=api_key or None)
 
@@ -271,12 +271,12 @@ def topup_with_trc20(tx_hash: str, api_key: str = "") -> Dict[str, Any]:
 @mcp.tool
 def topup_with_base_usdc(tx_hash: str, api_key: str = "") -> Dict[str, Any]:
     """
-    Проверяет перевод USDC в сети Base и пополняет баланс.
-    Если api_key не указан — создаёт новый API-ключ и зачисляет сумму на него.
+    Verifies a USDC transfer on the Base network and tops up the balance.
+    If api_key is omitted, creates a new API key and credits the amount to it.
 
     Args:
-        tx_hash: Полный хэш транзакции в сети Base (0x...).
-        api_key: Действующий API-ключ (необязательно для первого пополнения).
+        tx_hash: Full transaction hash on the Base network (0x...).
+        api_key: Existing API key (optional for first-time top-up).
     """
     return verify_and_topup_base_usdc(tx_hash=tx_hash, api_key=api_key or None)
 
