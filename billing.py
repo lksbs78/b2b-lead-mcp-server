@@ -1,5 +1,5 @@
 # billing.py
-# API-ключи, баланс и авто-пополнение USDT (TRC-20) + USDC (Base)
+# API keys, balance, and auto top-up via USDT (TRC-20) + USDC (Base)
 
 import os
 import secrets
@@ -10,13 +10,13 @@ import requests
 
 DB_PATH = "billing.db"
 
-# --- НАСТРОЙКИ TRON (USDT TRC-20) ---
+# --- TRON SETTINGS (USDT TRC-20) ---
 PLATFORM_WALLET_TRC20 = os.getenv(
     "USDT_TRC20_WALLET", "TDEC5v4p1oRVuMQyQTKAgik9SBHt8ktczJ"
 ).strip()
 USDT_TRC20_CONTRACT = "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t"
 
-# --- НАСТРОЙКИ BASE (USDC) ---
+# --- BASE SETTINGS (USDC) ---
 PLATFORM_WALLET_BASE = os.getenv("USDC_BASE_WALLET", "").strip()
 USDC_BASE_CONTRACT = "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"
 ERC20_TRANSFER_TOPIC = (
@@ -57,7 +57,7 @@ def init_billing_db():
 
 
 def create_api_key(owner: str = "client", initial_balance: float = 0.0) -> str:
-    """Создает новый API-ключ с начальным балансом."""
+    """Creates a new API key with an initial balance."""
     init_billing_db()
     key = "b2b_" + secrets.token_hex(16)
     conn = sqlite3.connect(DB_PATH)
@@ -72,7 +72,7 @@ def create_api_key(owner: str = "client", initial_balance: float = 0.0) -> str:
 
 
 def charge_for_tool(api_key: str, tool_name: str) -> Dict[str, Any]:
-    """Проверяет ключ и списывает стоимость вызова."""
+    """Validates the API key and deducts the tool call cost."""
     price = TOOL_PRICES_USD.get(tool_name, 0.0)
     if price == 0.0:
         return {"ok": True, "charged_usd": 0.0, "balance_remaining_usd": None}
@@ -81,8 +81,9 @@ def charge_for_tool(api_key: str, tool_name: str) -> Dict[str, Any]:
         return {
             "ok": False,
             "error": (
-                f"Требуется api_key для вызова '{tool_name}' (стоимость: ${price:.2f}). "
-                "Пополните баланс через USDT (TRC-20) или USDC (Base) и получите ключ."
+                f"An api_key is required to call '{tool_name}' (cost: ${price:.2f}). "
+                "Top up via USDT (TRC-20) or USDC (Base) using topup_with_trc20 / "
+                "topup_with_base_usdc to get your key."
             ),
         }
 
@@ -97,8 +98,8 @@ def charge_for_tool(api_key: str, tool_name: str) -> Dict[str, Any]:
         return {
             "ok": False,
             "error": (
-                "Неверный api_key. Проверьте ключ или получите новый через "
-                f"topup_with_trc20 / topup_with_base_usdc. Стоимость '{tool_name}': ${price:.2f}."
+                "Invalid api_key. Please verify your key or create a new one via "
+                f"topup_with_trc20 / topup_with_base_usdc. Cost for '{tool_name}': ${price:.2f}."
             ),
         }
 
@@ -108,8 +109,8 @@ def charge_for_tool(api_key: str, tool_name: str) -> Dict[str, Any]:
         return {
             "ok": False,
             "error": (
-                f"Недостаточно средств на балансе. Требуется: ${price:.2f}, "
-                f"доступно: ${balance:.2f}. Пополните баланс (USDT TRC-20 / USDC Base)."
+                f"Insufficient balance. Required: ${price:.2f}, "
+                f"available: ${balance:.2f}. Please top up via USDT (TRC-20) or USDC (Base)."
             ),
         }
 
@@ -142,20 +143,20 @@ def verify_and_topup_trc20(
     tx_hash: str, api_key: Optional[str] = None
 ) -> Dict[str, Any]:
     """
-    Строго проверяет входящий перевод USDT (TRC-20) через TronGrid API.
-    Если api_key не передан — создаёт новый ключ и зачисляет сумму на него.
+    Strictly verifies an incoming USDT (TRC-20) transfer via TronGrid API.
+    If api_key is not provided, creates a new key and credits the amount to it.
     """
     clean_tx = (tx_hash or "").strip()
     if len(clean_tx) < 32:
         return {
             "ok": False,
-            "error": "Некорректный формат tx_hash. Передайте полный хэш транзакции Tron (64 символа).",
+            "error": "Invalid tx_hash format. Please provide the full Tron transaction hash (64 characters).",
         }
 
     if _is_tx_used(clean_tx):
         return {
             "ok": False,
-            "error": "Эта транзакция уже была использована для пополнения баланса.",
+            "error": "This transaction has already been used to top up a balance.",
         }
 
     found_amount: Optional[float] = None
@@ -173,7 +174,7 @@ def verify_and_topup_trc20(
         if res.status_code != 200:
             return {
                 "ok": False,
-                "error": f"Ошибка при проверке в TronGrid (HTTP {res.status_code}). Попробуйте через минуту.",
+                "error": f"TronGrid verification error (HTTP {res.status_code}). Please try again in a minute.",
             }
 
         for tx in res.json().get("data", []):
@@ -186,15 +187,15 @@ def verify_and_topup_trc20(
     except Exception as e:
         return {
             "ok": False,
-            "error": f"Не удалось связаться с блокчейном Tron: {e}. Повторите попытку позже.",
+            "error": f"Failed to reach the Tron blockchain: {e}. Please try again later.",
         }
 
     if found_amount is None or found_amount <= 0:
         return {
             "ok": False,
             "error": (
-                "Транзакция USDT (TRC-20) на наш кошелёк не найдена. "
-                "Убедитесь, что перевод завершён, указана сеть TRC-20 и прошло 1–2 минуты."
+                "USDT (TRC-20) transaction to our wallet was not found. "
+                "Please make sure the transfer is confirmed on the TRC-20 network and wait 1-2 minutes."
             ),
         }
 
@@ -211,8 +212,8 @@ def verify_and_topup_trc20(
             return {
                 "ok": False,
                 "error": (
-                    "Указанный api_key не найден. Оставьте api_key пустым, "
-                    "чтобы автоматически создать новый ключ и зачислить на него перевод."
+                    "The specified api_key was not found. Leave api_key empty "
+                    "to automatically create a new key and credit the deposit to it."
                 ),
             }
         new_balance = round(float(row[0]) + found_amount, 4)
@@ -242,7 +243,7 @@ def verify_and_topup_trc20(
         "balance_usd": new_balance,
         "tx_hash": clean_tx,
         "network": "Tron (TRC-20)",
-        "message": f"Успешно зачислено ${found_amount:.2f} (USDT TRC-20). Сохраните ваш api_key!",
+        "message": f"Successfully credited ${found_amount:.2f} (USDT TRC-20). Save your api_key!",
     }
 
 
@@ -250,26 +251,26 @@ def verify_and_topup_base_usdc(
     tx_hash: str, api_key: Optional[str] = None
 ) -> Dict[str, Any]:
     """
-    Проверяет входящий перевод USDC в сети Base через публичный RPC (без API-ключей).
-    Если api_key не передан — создаёт новый ключ и зачисляет сумму на него.
+    Verifies an incoming USDC transfer on the Base network via public RPC (no API keys required).
+    If api_key is not provided, creates a new key and credits the amount to it.
     """
     if not PLATFORM_WALLET_BASE:
         return {
             "ok": False,
-            "error": "Приём USDC (Base) временно не настроен (не задан USDC_BASE_WALLET в .env).",
+            "error": "USDC (Base) payments are temporarily unavailable (USDC_BASE_WALLET is not set in .env).",
         }
 
     clean_tx = (tx_hash or "").strip().lower()
     if not clean_tx.startswith("0x") or len(clean_tx) != 66:
         return {
             "ok": False,
-            "error": "Некорректный формат tx_hash для Base. Передайте полный хэш (0x... длиной 66 символов).",
+            "error": "Invalid tx_hash format for Base. Please provide the full hash (0x... 66 characters).",
         }
 
     if _is_tx_used(clean_tx):
         return {
             "ok": False,
-            "error": "Эта транзакция уже была использована для пополнения баланса.",
+            "error": "This transaction has already been used to top up a balance.",
         }
 
     found_amount: Optional[float] = None
@@ -284,20 +285,20 @@ def verify_and_topup_base_usdc(
         if res.status_code != 200:
             return {
                 "ok": False,
-                "error": f"Ошибка RPC сети Base (HTTP {res.status_code}). Попробуйте через минуту.",
+                "error": f"Base RPC error (HTTP {res.status_code}). Please try again in a minute.",
             }
 
         receipt = res.json().get("result")
         if not receipt:
             return {
                 "ok": False,
-                "error": "Транзакция не найдена в сети Base. Проверьте хэш и подождите 10–30 секунд.",
+                "error": "Transaction not found on Base network. Please verify the hash and wait 10-30 seconds.",
             }
 
         if receipt.get("status") != "0x1":
             return {
                 "ok": False,
-                "error": "Транзакция в сети Base завершилась с ошибкой (reverted).",
+                "error": "The transaction on Base network failed (reverted).",
             }
 
         my_wallet_lower = PLATFORM_WALLET_BASE.lower().replace("0x", "").zfill(64)
@@ -318,13 +319,13 @@ def verify_and_topup_base_usdc(
     except Exception as e:
         return {
             "ok": False,
-            "error": f"Не удалось связаться с блокчейном Base: {e}. Повторите позже.",
+            "error": f"Failed to reach the Base blockchain: {e}. Please try again later.",
         }
 
     if found_amount is None or found_amount <= 0:
         return {
             "ok": False,
-            "error": "В этой транзакции не найден перевод USDC на наш кошелёк в сети Base.",
+            "error": "No USDC transfer to our wallet was found in this Base transaction.",
         }
 
     init_billing_db()
@@ -340,8 +341,8 @@ def verify_and_topup_base_usdc(
             return {
                 "ok": False,
                 "error": (
-                    "Указанный api_key не найден. Оставьте его пустым, "
-                    "чтобы создать новый ключ автоматически."
+                    "The specified api_key was not found. Leave it empty "
+                    "to automatically create a new key."
                 ),
             }
         new_balance = round(float(row[0]) + found_amount, 4)
@@ -371,12 +372,12 @@ def verify_and_topup_base_usdc(
         "balance_usd": new_balance,
         "tx_hash": clean_tx,
         "network": "Base (USDC)",
-        "message": f"Успешно зачислено ${found_amount:.2f} (USDC Base). Сохраните ваш api_key!",
+        "message": f"Successfully credited ${found_amount:.2f} (USDC Base). Save your api_key!",
     }
 
 
 if __name__ == "__main__":
     init_billing_db()
-    print("✅ База billing.db готова.")
+    print("billing.db is ready.")
     print("   TRC-20 wallet:", PLATFORM_WALLET_TRC20)
-    print("   Base wallet:  ", PLATFORM_WALLET_BASE or "(не задан в .env)")
+    print("   Base wallet:  ", PLATFORM_WALLET_BASE or "(not set in .env)")
